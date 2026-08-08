@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>Today's Little Thing</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+
+      display: flex;
+      align-items: center;
+      justify-content: center;
+
+      background: transparent;
+
+      color: #514d49;
+
+      font-family: Georgia, "Times New Roman", serif;
+    }
+
+    .quote-card {
+      width: 100%;
+      max-width: 720px;
+
+      padding: 28px 36px;
+
+      text-align: center;
+    }
+
+    .label {
+      margin-bottom: 16px;
+
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 10px;
+      font-weight: 500;
+
+      letter-spacing: 2.2px;
+      text-transform: uppercase;
+
+      opacity: 0.5;
+    }
+
+    .quote {
+      margin: 0 auto 14px;
+
+      max-width: 650px;
+
+      font-size: 23px;
+      line-height: 1.5;
+      font-style: italic;
+    }
+
+    .author {
+      font-family: Arial, Helvetica, sans-serif;
+
+      font-size: 12px;
+      letter-spacing: 0.3px;
+
+      opacity: 0.6;
+    }
+
+    .loading {
+      font-size: 18px;
+      opacity: 0.45;
+    }
+
+    .error {
+      font-family: Arial, Helvetica, sans-serif;
+
+      font-size: 12px;
+      line-height: 1.5;
+
+      opacity: 0.5;
+    }
+
+    @media (max-width: 600px) {
+      .quote-card {
+        padding: 24px 20px;
+      }
+
+      .quote {
+        font-size: 20px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <main class="quote-card">
+
+    <div class="label">
+      Today's little thing
+    </div>
+
+    <div id="quote" class="quote loading">
+      Finding something lovely...
+    </div>
+
+    <div id="author" class="author"></div>
+
+  </main>
+
+
+  <script>
+
+    /*
+     * ---------------------------------------------------------
+     * DAILY QUOTE SYSTEM
+     * ---------------------------------------------------------
+     *
+     * We use today's date as the "seed".
+     *
+     * This means:
+     *
+     * 8 August → one quote
+     * 9 August → another quote
+     *
+     * Refreshing the page on the same day will keep the
+     * same quote.
+     */
+
+
+    function getTodayNumber() {
+
+      const today = new Date();
+
+      const year = today.getFullYear();
+      const month = today.getMonth() + 1;
+      const day = today.getDate();
+
+      const dateString =
+        year + "-" + month + "-" + day;
+
+
+      let number = 0;
+
+      for (let i = 0; i < dateString.length; i++) {
+
+        number =
+          ((number << 5) - number) +
+          dateString.charCodeAt(i);
+
+        number |= 0;
+      }
+
+      return Math.abs(number);
+    }
+
+
+
+    /*
+     * ---------------------------------------------------------
+     * GET QUOTES
+     * ---------------------------------------------------------
+     *
+     * Quotable lets us request several random quotes at once.
+     *
+     * We ask for 20 quotes between 40 and 220 characters.
+     *
+     * This avoids extremely long quotes taking over your
+     * dashboard.
+     */
+
+
+    async function getQuotes() {
+
+      const url =
+        "https://api.quotable.io/quotes/random" +
+        "?limit=20" +
+        "&minLength=40" +
+        "&maxLength=220";
+
+
+      const response = await fetch(url);
+
+
+      if (!response.ok) {
+        throw new Error("Quote service unavailable");
+      }
+
+
+      const quotes = await response.json();
+
+
+      if (!Array.isArray(quotes) || quotes.length === 0) {
+        throw new Error("No quotes were returned");
+      }
+
+
+      return quotes;
+    }
+
+
+
+    /*
+     * ---------------------------------------------------------
+     * DISPLAY QUOTE
+     * ---------------------------------------------------------
+     */
+
+
+    function displayQuote(quotes) {
+
+      const quoteElement =
+        document.getElementById("quote");
+
+      const authorElement =
+        document.getElementById("author");
+
+
+      const todayNumber =
+        getTodayNumber();
+
+
+      /*
+       * Today's number chooses one quote from the batch.
+       */
+
+      const quote =
+        quotes[todayNumber % quotes.length];
+
+
+      quoteElement.textContent =
+        "“" + quote.content + "”";
+
+
+      authorElement.textContent =
+        "— " + quote.author;
+
+
+      quoteElement.classList.remove("loading");
+    }
+
+
+
+    /*
+     * ---------------------------------------------------------
+     * FALLBACK
+     * ---------------------------------------------------------
+     *
+     * If Quotable is temporarily unavailable, your dashboard
+     * still displays something rather than showing an error.
+     */
+
+
+    function displayFallback() {
+
+      const quoteElement =
+        document.getElementById("quote");
+
+      const authorElement =
+        document.getElementById("author");
+
+
+      quoteElement.textContent =
+        "“There is always something worth noticing.”";
+
+
+      authorElement.textContent =
+        "— Today's little reminder";
+
+
+      quoteElement.classList.remove("loading");
+    }
+
+
+
+    /*
+     * ---------------------------------------------------------
+     * START
+     * ---------------------------------------------------------
+     */
+
+
+    async function start() {
+
+      try {
+
+        const quotes =
+          await getQuotes();
+
+        displayQuote(quotes);
+
+      }
+
+      catch (error) {
+
+        console.error(error);
+
+        displayFallback();
+
+      }
+
+    }
+
+
+    start();
+
+  </script>
+
+</body>
+</html>
